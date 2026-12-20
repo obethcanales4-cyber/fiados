@@ -23,3 +23,12 @@ Qué es: sistema de fiados para taller. Funciona sin internet y guarda todo en e
 
 5) PRIVACIDAD
  - Se guardan solo nombre y teléfono del cliente. Pida permiso al cliente para escribirle por WhatsApp.
+
+6) CAMBIAR PARA OTRO NEGOCIO (ferretería, pulpería, farmacia...)
+ - Abra index.html con el Bloc de notas. Al inicio del bloque de script busque la línea:
+     const CFG={app:'Control de fiados'};
+   y cambie el texto entre comillas (ej. 'Fiados Ferretería López').
+ - Abra manifest.webmanifest y cambie "name" y "short_name" (nombre bajo el ícono).
+ - Suba la carpeta a un repositorio nuevo (ej. fiados-ferreteria) para que cada cliente tenga su propio enlace.
+ - El nombre del negocio en el mensaje de WhatsApp lo pone cada cliente en Respaldo y ajustes.
+ - Al actualizar una app ya entregada, cambie fiados-v3 por fiados-v4 en sw.js.

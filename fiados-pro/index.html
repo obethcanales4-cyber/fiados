@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Control de fiados</title>
-<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16181c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fiados"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b5d4b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fiados"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f5f6f7;--card:#fff;--ink:#16181c;--mut:#6a7079;--line:#e4e6ea;--brand:#16181c;--debt:#b42318;--ok:#067647;--on:#fff;
@@ -49,6 +49,8 @@ label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 4px}
 </style></head>
 <body><main id="app"></main><div id="toast" role="status"></div>
 <script>
+const CFG={app:'Control de fiados'}; /* nombre de la app: cámbielo aquí para cada negocio */
+document.title=CFG.app;
 /* ===== Módulo Utilidades ===== */
 const U={
  esc:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
@@ -75,7 +77,7 @@ const Store={
  init(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}},
  recalc(id){const c=this.client(id);if(!c)return;const mv=this.moves(id);c.bal=+mv.reduce((s,m)=>s+(m.type==='cargo'?m.amount:-m.amount),0).toFixed(2);c.last=mv.length?mv[0].date:null;this.save()},
  remove(cid,mid){this.set('f:m:'+cid,this.moves(cid).filter(m=>m.id!==mid));this.recalc(cid)},
- settings(){const s=this.get('f:cfg',{shop:'el taller',pin:null});if(s.shop==='la tienda')s.shop='el taller';return s},
+ settings(){const s=this.get('f:cfg',{shop:'',pin:null});if(s.shop==='la tienda'||s.shop==='el taller')s.shop='';return s},
  setSettings(s){this.set('f:cfg',s)},
  export(){const o={v:1,at:new Date().toISOString(),clients:this.clients(),moves:{}};this.clients().forEach(c=>o.moves[c.id]=this.moves(c.id));return o},
  import(o){if(!o||!Array.isArray(o.clients)||typeof o.moves!=='object')throw 0;
@@ -85,8 +87,8 @@ const Store={
 /* ===== Módulo WhatsApp ===== */
 const Wa={
  msg(c){const s=Store.settings(),last=c.last?` (último movimiento: ${U.date(c.last)})`:'';
-  return c.bal>0?`Hola ${c.name}, le saluda ${s.shop}. Le recuerdo con cariño que su saldo pendiente es de ${U.money(c.bal)}${last}. Cuando pueda, puede pasar a abonar. ¡Gracias por su confianza!`
-  :`Hola ${c.name}, le saluda ${s.shop}. Su cuenta está al día, sin saldo pendiente. ¡Gracias por su confianza!`},
+  return c.bal>0?`Hola ${c.name}, le escribimos${s.shop?' de '+s.shop:''}. Le recordamos con cariño que su saldo pendiente es de ${U.money(c.bal)}${last}. Cuando pueda, puede pasar a abonar. ¡Gracias por su confianza!`
+  :`Hola ${c.name}, le escribimos${s.shop?' de '+s.shop:''}. Su cuenta está al día, sin saldo pendiente. ¡Gracias por su confianza!`},
  url(c){let p=(c.phone||'').replace(/\D/g,'').replace(/^0+/,'');if(p.length===8)p='505'+p;return p.length>=10?'https://wa.me/'+p+'?text='+encodeURIComponent(this.msg(c)):''},
  async copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}}
 };
@@ -98,7 +100,7 @@ const View={
   const f=all.filter(c=>!nq||U.norm(c.name).includes(nq)||c.phone.includes(nq)).sort((a,b)=>b.bal-a.bal||a.name.localeCompare(b.name));
   const debt=all.reduce((s,c)=>s+Math.max(c.bal,0),0),n=all.filter(c=>c.bal>0).length;
   const shown=f.slice(0,page*this.PAGE);
-  U.$('#app').innerHTML=`<header><h1>Control de fiados</h1><button class="alt" data-go="cfg">Respaldo y ajustes</button></header>
+  U.$('#app').innerHTML=`<header><div class="row"><svg role="img" aria-label="Logo" viewBox="0 0 100 100" width="30" height="30" style="flex:none"><rect width="100" height="100" rx="22" fill="#0b5d4b"/><rect x="31" y="24" width="10" height="52" rx="4" fill="#fff"/><rect x="31" y="24" width="38" height="10" rx="4" fill="#fff"/><rect x="31" y="45" width="28" height="10" rx="4" fill="#fff"/><circle cx="67" cy="68" r="8" fill="#7ee2b8"/></svg><h1>${U.esc(CFG.app)}</h1></div><button class="alt" data-go="cfg">Respaldo y ajustes</button></header>
   <div class="total"><span>Total que le deben</span><b>${U.money(debt)}</b><span>${n} cliente${n===1?'':'s'} con deuda</span></div>
   ${all.length&&(!Store.settings().bak||Date.now()-Store.settings().bak>6048e5)?'<div class="card"><b>Haga un respaldo.</b> <span class="mut">Hace más de 7 días que no respalda sus datos.</span> <button class="alt" data-go="cfg">Respaldar</button></div>':''}
   <div class="row" style="margin-bottom:12px"><input id="q" type="search" placeholder="Buscar cliente o teléfono" value="${U.esc(q)}" aria-label="Buscar cliente"><button data-go="new">Nuevo</button></div>
@@ -152,7 +154,7 @@ const View={
   U.$('#app').innerHTML=`<header><h1>Respaldo y ajustes</h1><button class="alt" data-go="list">Volver</button></header>
   <div class="card"><h2>Respaldo</h2><p class="mut">Sus datos viven solo en este dispositivo. Descargue un respaldo seguido y guárdelo en un lugar privado.</p>
   <p class="mut">${s.bak?'Último respaldo: '+U.date(s.bak):'Aún no ha hecho ningún respaldo.'}</p><div class="row"><button id="ex" style="flex:1">Respaldar</button><button class="alt" id="im" style="flex:1">Elegir archivo</button></div><input type="file" id="fi" accept="application/json" hidden><label for="pt">Para restaurar: elija el archivo o pegue aquí el respaldo</label><textarea id="pt" rows="3" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)"></textarea><button class="alt" id="rs" style="width:100%;margin-top:8px">Restaurar datos</button></div>
-  <div class="card"><h2>Mensaje de WhatsApp</h2><label for="sh">Nombre de su negocio</label><input id="sh" value="${U.esc(s.shop)}" maxlength="40"><button id="ss" style="margin-top:10px">Guardar</button></div>
+  <div class="card"><h2>Mensaje de WhatsApp</h2><label for="sh">Nombre de su negocio</label><input id="sh" value="${U.esc(s.shop)}" maxlength="40" placeholder="Ej. Taller Rivera"><button id="ss" style="margin-top:10px">Guardar</button></div>
   <div class="card"><h2>Seguridad</h2><p class="mut">${s.pin?'La app pide PIN al abrirse.':'Proteja la app con un PIN de 4 a 8 dígitos.'}</p>
   <input id="pn" type="password" inputmode="numeric" maxlength="8" placeholder="${s.pin?'Nuevo PIN':'PIN'}" autocomplete="off"><div class="row" style="margin-top:10px"><button id="sp" style="flex:1">Guardar PIN</button>${s.pin?'<button class="alt" id="rp" style="flex:1">Quitar PIN</button>':''}</div>
   <p class="mut">El PIN bloquea la pantalla; el respaldo descargado no está cifrado, guárdelo con cuidado.</p></div>`;
@@ -162,7 +164,7 @@ const View={
   U.$('#im').onclick=()=>U.$('#fi').click();
   U.$('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{U.$('#pt').value=r.result;U.toast('Archivo cargado. Toque «Restaurar datos»')};r.readAsText(f)};
   U.$('#rs').onclick=e=>{const b=e.target;if(!U.$('#pt').value.trim())return U.toast('Elija un archivo o pegue el respaldo');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Toque otra vez: reemplaza los datos actuales';return}try{Store.import(JSON.parse(U.$('#pt').value));U.toast('Respaldo restaurado');View.list()}catch(x){U.toast('Respaldo no válido');delete b.dataset.arm;b.textContent='Restaurar datos'}};
-  U.$('#ss').onclick=()=>{s.shop=U.$('#sh').value.trim()||'el taller';Store.setSettings(s);U.toast('Guardado')};
+  U.$('#ss').onclick=()=>{s.shop=U.$('#sh').value.trim();Store.setSettings(s);U.toast('Guardado')};
   U.$('#sp').onclick=async()=>{const p=U.$('#pn').value;if(!/^\d{4,8}$/.test(p))return U.toast('El PIN debe tener de 4 a 8 dígitos');s.pin=await U.hash(p);Store.setSettings(s);U.toast('PIN guardado');View.cfg()};
   const rp=U.$('#rp');if(rp)rp.onclick=()=>{s.pin=null;Store.setSettings(s);View.cfg()};
  },
