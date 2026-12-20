@@ -1,0 +1,25 @@
+CONTROL DE FIADOS - Guía rápida
+================================
+Qué es: sistema de fiados para taller. Funciona sin internet y guarda todo en el propio teléfono o computadora del cliente. No usa la nube.
+
+1) PUBLICAR (una sola vez, gratis)
+ - Suba esta carpeta a Netlify Drop (app.netlify.com/drop) o a GitHub Pages.
+ - Le darán un enlace https. Ese enlace es el que se entrega al cliente.
+ - Opcional: conectar un dominio propio para que se vea más profesional.
+
+2) INSTALAR EN EL TELÉFONO DEL CLIENTE
+ - Android (Chrome): abrir el enlace > menú ⋮ > "Instalar aplicación".
+ - iPhone (Safari): abrir el enlace > Compartir > "Agregar a pantalla de inicio".
+ - Queda con su ícono y se abre como una app, aun sin internet.
+
+3) PRIMER USO
+ - Respaldo y ajustes > poner el nombre del taller (sale en el mensaje de WhatsApp).
+ - Activar un PIN de 4 a 8 dígitos.
+
+4) CUIDADO DE LA INFORMACIÓN
+ - Los datos viven solo en ese dispositivo. Hacer un respaldo cada semana (Respaldo y ajustes > Respaldar) y enviarlo a otro lugar.
+ - No borrar los datos del navegador. Si cambia de teléfono: respaldar y restaurar en el nuevo.
+ - Cada dispositivo tiene sus propios datos; no se sincronizan.
+
+5) PRIVACIDAD
+ - Se guardan solo nombre y teléfono del cliente. Pida permiso al cliente para escribirle por WhatsApp.

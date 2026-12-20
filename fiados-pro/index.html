@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de fiados</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#16181c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Fiados"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f7;--card:#fff;--ink:#16181c;--mut:#6a7079;--line:#e4e6ea;--brand:#16181c;--debt:#b42318;--ok:#067647;--on:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e0f11;--card:#17191c;--ink:#f1f2f4;--mut:#9aa0a8;--line:#272a2f;--brand:#f1f2f4;--debt:#ff8f85;--ok:#5fd39b;--on:#0e0f11}}
+:root[data-theme="dark"]{--bg:#0e0f11;--card:#17191c;--ink:#f1f2f4;--mut:#9aa0a8;--line:#272a2f;--brand:#f1f2f4;--debt:#ff8f85;--ok:#5fd39b;--on:#0e0f11}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 16px 90px}
+h1{font-size:1.4rem;font-weight:700;letter-spacing:-.01em;margin:0}
+h2{font-size:1.05rem;margin:0 0 10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:14px}
+.total{background:var(--brand);color:var(--on);border-radius:14px;padding:16px 18px;margin-bottom:14px}
+.total b{display:block;font-size:2rem;font-weight:800;line-height:1.1}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+input,button,select,textarea{font:inherit;color:inherit}
+input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+input:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+button,.btn{background:var(--brand);color:var(--on);border:0;border-radius:8px;padding:11px 16px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.alt{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+button.wa{background:#1f8f4e;color:#fff}
+.row{display:flex;gap:8px;align-items:center}.row>*{min-width:0}
+.cli{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:13px 14px;margin-bottom:8px}
+.cli small{display:block;color:var(--mut);font-weight:400}
+.deb{color:var(--debt);font-weight:800}.zero{color:var(--ok);font-weight:800}
+.mv{border-top:1px solid var(--line);padding:10px 0}.mv:first-child{border-top:0}
+.mv .h{display:flex;justify-content:space-between;gap:8px}
+.mv ul{margin:4px 0 0;padding-left:18px;color:var(--mut);font-size:.9rem}
+.cargo{border-left:4px solid var(--debt);padding-left:10px}.abono{border-left:4px solid var(--ok);padding-left:10px}
+.tabs .t-cargo:not(.alt){background:var(--debt);color:var(--on)}.tabs .t-abono:not(.alt){background:var(--ok);color:var(--on)}
+.tabs .t-cargo.alt{color:var(--debt);border-color:var(--debt)}.tabs .t-abono.alt{color:var(--ok);border-color:var(--ok)}
+.wa{background:#1f8f4e;color:#fff}
+.del{background:transparent;color:var(--mut);border:1px solid var(--line);padding:4px 10px;font-size:.8rem;margin-top:6px}
+.prev{font-weight:600;margin:10px 0 0}
+.item{display:grid;grid-template-columns:1fr 64px 84px;gap:6px;margin-bottom:6px}
+.mut{color:var(--mut);font-size:.9rem}
+.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+label{display:block;font-size:.85rem;color:var(--mut);margin:8px 0 4px}
+.lock{text-align:center;padding-top:20vh}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><main id="app"></main><div id="toast" role="status"></div>
+<script>
+/* ===== Módulo Utilidades ===== */
+const U={
+ esc:s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),
+ money:n=>'C$ '+Number(n).toLocaleString('es-NI',{minimumFractionDigits:2,maximumFractionDigits:2}),
+ date:d=>new Date(d).toLocaleDateString('es-NI',{day:'2-digit',month:'short',year:'numeric'}),
+ id:()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+ norm:s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,''),
+ $:(s,r=document)=>r.querySelector(s),
+ toast(t){const e=U.$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(U._t);U._t=setTimeout(()=>e.classList.remove('on'),2200)},
+ async hash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('fiados:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+};
+/* ===== Módulo Datos (cada cliente guarda su historial por separado: solo se lee lo que se pide) ===== */
+const Store={
+ mem:{},
+ get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return k in this.mem?this.mem[k]:d}},
+ set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){this.mem[k]=v;U.toast('Almacenamiento no disponible: use Respaldo')}},
+ clients(){return this._c||(this._c=this.get('f:clients',[]))},
+ save(){this.set('f:clients',this._c)},
+ client(id){return this.clients().find(c=>c.id===id)},
+ addClient(name,phone){const c={id:U.id(),name:name.trim(),phone:phone.replace(/\D/g,''),bal:0,last:null};this.clients().push(c);this.save();return c},
+ moves(id){return this.get('f:m:'+id,[])},
+ addMove(cid,m){const a=this.moves(cid);a.unshift(m);this.set('f:m:'+cid,a);const c=this.client(cid);
+  c.bal=+(c.bal+(m.type==='cargo'?m.amount:-m.amount)).toFixed(2);c.last=m.date;this.save()},
+ init(){try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}},
+ recalc(id){const c=this.client(id);if(!c)return;const mv=this.moves(id);c.bal=+mv.reduce((s,m)=>s+(m.type==='cargo'?m.amount:-m.amount),0).toFixed(2);c.last=mv.length?mv[0].date:null;this.save()},
+ remove(cid,mid){this.set('f:m:'+cid,this.moves(cid).filter(m=>m.id!==mid));this.recalc(cid)},
+ settings(){const s=this.get('f:cfg',{shop:'el taller',pin:null});if(s.shop==='la tienda')s.shop='el taller';return s},
+ setSettings(s){this.set('f:cfg',s)},
+ export(){const o={v:1,at:new Date().toISOString(),clients:this.clients(),moves:{}};this.clients().forEach(c=>o.moves[c.id]=this.moves(c.id));return o},
+ import(o){if(!o||!Array.isArray(o.clients)||typeof o.moves!=='object')throw 0;
+  o.clients.forEach(c=>{if(!c.id||typeof c.name!=='string'||typeof c.bal!=='number')throw 0});
+  this.clients().forEach(c=>{try{localStorage.removeItem('f:m:'+c.id)}catch(e){}});this._c=o.clients;this.save();o.clients.forEach(c=>{this.set('f:m:'+c.id,Array.isArray(o.moves[c.id])?o.moves[c.id]:[]);this.recalc(c.id)})}
+};
+/* ===== Módulo WhatsApp ===== */
+const Wa={
+ msg(c){const s=Store.settings(),last=c.last?` (último movimiento: ${U.date(c.last)})`:'';
+  return c.bal>0?`Hola ${c.name}, le saluda ${s.shop}. Le recuerdo con cariño que su saldo pendiente es de ${U.money(c.bal)}${last}. Cuando pueda, puede pasar a abonar. ¡Gracias por su confianza!`
+  :`Hola ${c.name}, le saluda ${s.shop}. Su cuenta está al día, sin saldo pendiente. ¡Gracias por su confianza!`},
+ url(c){let p=(c.phone||'').replace(/\D/g,'').replace(/^0+/,'');if(p.length===8)p='505'+p;return p.length>=10?'https://wa.me/'+p+'?text='+encodeURIComponent(this.msg(c)):''},
+ async copy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();return ok}}
+};
+/* ===== Módulo Vistas (solo se dibuja la vista activa) ===== */
+const View={
+ PAGE:30,
+ list(q='',page=1){
+  const all=Store.clients(),nq=U.norm(q.trim());
+  const f=all.filter(c=>!nq||U.norm(c.name).includes(nq)||c.phone.includes(nq)).sort((a,b)=>b.bal-a.bal||a.name.localeCompare(b.name));
+  const debt=all.reduce((s,c)=>s+Math.max(c.bal,0),0),n=all.filter(c=>c.bal>0).length;
+  const shown=f.slice(0,page*this.PAGE);
+  U.$('#app').innerHTML=`<header><h1>Control de fiados</h1><button class="alt" data-go="cfg">Respaldo y ajustes</button></header>
+  <div class="total"><span>Total que le deben</span><b>${U.money(debt)}</b><span>${n} cliente${n===1?'':'s'} con deuda</span></div>
+  ${all.length&&(!Store.settings().bak||Date.now()-Store.settings().bak>6048e5)?'<div class="card"><b>Haga un respaldo.</b> <span class="mut">Hace más de 7 días que no respalda sus datos.</span> <button class="alt" data-go="cfg">Respaldar</button></div>':''}
+  <div class="row" style="margin-bottom:12px"><input id="q" type="search" placeholder="Buscar cliente o teléfono" value="${U.esc(q)}" aria-label="Buscar cliente"><button data-go="new">Nuevo</button></div>
+  <div id="res">${shown.map(c=>`<button class="cli" data-open="${c.id}"><span>${U.esc(c.name)}<small>${c.last?'Último: '+U.date(c.last):'Sin movimientos'}</small></span><span class="${c.bal>0?'deb':'zero'}">${c.bal>0?U.money(c.bal):'Al día'}</span></button>`).join('')||`<p class="mut">${all.length?'Ningún cliente coincide con la búsqueda.':'Aún no hay clientes. Toque «Nuevo» para registrar el primero.'}</p>`}
+  ${f.length>shown.length?`<button class="alt" data-more style="width:100%">Ver más (${f.length-shown.length})</button>`:''}</div>`;
+  const i=U.$('#q');let t;i.oninput=()=>{clearTimeout(t);t=setTimeout(()=>{View.list(i.value);const n=U.$('#q');n.focus();n.setSelectionRange(99,99)},180)};
+  const m=U.$('[data-more]');if(m)m.onclick=()=>View.list(q,page+1);
+ },
+ form(){
+  U.$('#app').innerHTML=`<header><h1>Nuevo cliente</h1><button class="alt" data-go="list">Volver</button></header>
+  <div class="card"><label for="n">Nombre</label><input id="n" autocomplete="off"><label for="p">Teléfono (para WhatsApp)</label><input id="p" inputmode="tel" placeholder="8 dígitos o con código de país">
+  <p class="mut">Guarde solo los datos necesarios y pida permiso al cliente para escribirle.</p><button id="ok" style="width:100%">Guardar cliente</button></div>`;
+  U.$('#ok').onclick=()=>{const n=U.$('#n').value;if(n.trim().length<2)return U.toast('Escriba el nombre');if(Store.clients().some(c=>U.norm(c.name)===U.norm(n.trim())))return U.toast('Ya existe un cliente con ese nombre');View.client(Store.addClient(n,U.$('#p').value).id)};
+ },
+ client(id,tab='cargo'){
+  if(!Store.client(id))return View.list();Store.recalc(id);const c=Store.client(id),mv=Store.moves(id);
+  U.$('#app').innerHTML=`<header><h1>${U.esc(c.name)}</h1><button class="alt" data-go="list">Volver</button></header>
+  <div class="card"><span class="mut">Saldo actual</span><div class="${c.bal>0?'deb':'zero'}" style="font-size:1.8rem">${c.bal>0?U.money(c.bal):'Al día'}</div>
+  <p class="mut" style="margin:4px 0 10px">${c.phone?'WhatsApp: '+U.esc(c.phone):'Sin teléfono registrado'}</p>
+  ${Wa.url(c)?`<a class="btn wa" id="wa" href="${Wa.url(c)}" target="_blank" rel="noopener" style="width:100%">Enviar saldo por WhatsApp</a>`:'<p class="mut">Agregue un teléfono válido para activar WhatsApp.</p>'}
+  <button class="alt" id="cp" style="width:100%;margin-top:8px">Copiar mensaje</button>
+  <div class="row" style="margin-top:10px"><input id="ph" inputmode="tel" placeholder="Teléfono" value="${U.esc(c.phone)}" aria-label="Teléfono"><button class="alt" id="sph">Guardar</button></div></div>
+  <div class="tabs"><button class="t-cargo ${tab==='cargo'?'':'alt'}" data-tab="cargo">+ Fiar (suma deuda)</button><button class="t-abono ${tab==='abono'?'':'alt'}" data-tab="abono">− Abono (resta deuda)</button></div>
+  <div class="card" id="frm"></div>
+  <div class="card"><h2>Historial</h2>${mv.slice(0,50).map(m=>`<div class="mv ${m.type}"><div class="h"><b>${m.type==='cargo'?'Fiado':'Abono'} · ${U.date(m.date)}</b><b class="${m.type==='cargo'?'deb':'zero'}">${m.type==='cargo'?'+':'−'}${U.money(m.amount)}</b></div>
+  ${m.items?`<ul>${m.items.map(i=>`<li>${U.esc(i.p)} × ${i.q} a ${U.money(i.pr)}</li>`).join('')}</ul>`:''}${m.note?`<div class="mut">${U.esc(m.note)}</div>`:''}<button class="del" data-del="${m.id}">Anular</button></div>`).join('')||'<p class="mut">Sin movimientos todavía.</p>'}
+  ${mv.length>50?'<p class="mut">Mostrando los 50 más recientes; el resto está en el respaldo.</p>':''}</div>`;
+  U.$('#cp').onclick=async()=>U.toast(await Wa.copy(Wa.msg(c))?'Mensaje copiado':'No se pudo copiar');
+  U.$('#sph').onclick=()=>{c.phone=U.$('#ph').value.replace(/\D/g,'');Store.save();U.toast('Teléfono guardado');View.client(id,tab)};
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.arm){Store.remove(id,b.dataset.del);U.toast('Movimiento anulado');View.client(id,tab)}else{b.dataset.arm=1;b.textContent='¿Seguro? Toca otra vez'}});
+  const f=U.$('#frm');
+  if(tab==='cargo'){
+   f.innerHTML=`<p class="mut" style="margin:0 0 8px">Esto <b class="deb">suma</b> a la deuda de ${U.esc(c.name)}.</p><div id="its"></div><button class="alt" id="add" style="width:100%;margin:4px 0 10px">Agregar otro producto</button><div class="row" style="justify-content:space-between"><b>Total: <span id="tot">C$ 0.00</span></b><button id="ok">Guardar fiado</button></div>`;
+   const its=U.$('#its'),calc=()=>{let t=0;its.querySelectorAll('.item').forEach(r=>{t+=(+r.children[1].value||0)*(+r.children[2].value||0)});U.$('#tot').textContent=U.money(t)};
+   const row=()=>{const d=document.createElement('div');d.className='item';d.innerHTML='<input placeholder="Producto" aria-label="Producto"><input type="number" min="0" step="any" inputmode="decimal" placeholder="Cant." aria-label="Cantidad"><input type="number" min="0" step="any" inputmode="decimal" placeholder="Precio" aria-label="Precio">';d.oninput=calc;its.append(d)};
+   row();U.$('#add').onclick=row;
+   U.$('#ok').onclick=()=>{const items=[...its.querySelectorAll('.item')].map(r=>({p:r.children[0].value.trim(),q:+r.children[1].value,pr:+r.children[2].value})).filter(i=>i.p||i.q||i.pr);
+    if(!items.length||items.some(i=>!i.p||!(i.q>0)||!(i.pr>=0)))return U.toast('Complete producto, cantidad y precio');
+    const amount=+items.reduce((s,i)=>s+i.q*i.pr,0).toFixed(2);if(!(amount>0))return U.toast('El total debe ser mayor que cero');
+    Store.addMove(id,{id:U.id(),type:'cargo',items,amount,date:Date.now()});U.toast('Fiado guardado');View.client(id)};
+  }else{
+   f.innerHTML=`<p class="mut" style="margin:0 0 8px">Esto <b class="zero">resta</b> de la deuda. Saldo actual: ${U.money(Math.max(c.bal,0))}.</p><label for="am">Monto del abono</label><input id="am" type="number" min="0" step="any" inputmode="decimal"><p class="prev" id="pv" aria-live="polite"></p><label for="nt">Nota (opcional)</label><input id="nt" maxlength="80"><button id="ok" style="width:100%;margin-top:10px">Guardar abono</button>`;
+   U.$('#am').oninput=e=>{const a=+e.target.value||0;U.$('#pv').textContent=a>0?'Saldo después del abono: '+U.money(c.bal-a):''};
+   U.$('#ok').onclick=()=>{const a=+U.$('#am').value;if(!(a>0))return U.toast('Escriba un monto válido');if(a>c.bal+0.001)return U.toast('El abono no puede ser mayor que el saldo');
+    Store.addMove(id,{id:U.id(),type:'abono',amount:a,note:U.$('#nt').value.trim(),date:Date.now()});U.toast('Abono guardado');View.client(id)};
+  }
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>View.client(id,b.dataset.tab));
+ },
+ cfg(){
+  const s=Store.settings();
+  U.$('#app').innerHTML=`<header><h1>Respaldo y ajustes</h1><button class="alt" data-go="list">Volver</button></header>
+  <div class="card"><h2>Respaldo</h2><p class="mut">Sus datos viven solo en este dispositivo. Descargue un respaldo seguido y guárdelo en un lugar privado.</p>
+  <p class="mut">${s.bak?'Último respaldo: '+U.date(s.bak):'Aún no ha hecho ningún respaldo.'}</p><div class="row"><button id="ex" style="flex:1">Respaldar</button><button class="alt" id="im" style="flex:1">Elegir archivo</button></div><input type="file" id="fi" accept="application/json" hidden><label for="pt">Para restaurar: elija el archivo o pegue aquí el respaldo</label><textarea id="pt" rows="3" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)"></textarea><button class="alt" id="rs" style="width:100%;margin-top:8px">Restaurar datos</button></div>
+  <div class="card"><h2>Mensaje de WhatsApp</h2><label for="sh">Nombre de su negocio</label><input id="sh" value="${U.esc(s.shop)}" maxlength="40"><button id="ss" style="margin-top:10px">Guardar</button></div>
+  <div class="card"><h2>Seguridad</h2><p class="mut">${s.pin?'La app pide PIN al abrirse.':'Proteja la app con un PIN de 4 a 8 dígitos.'}</p>
+  <input id="pn" type="password" inputmode="numeric" maxlength="8" placeholder="${s.pin?'Nuevo PIN':'PIN'}" autocomplete="off"><div class="row" style="margin-top:10px"><button id="sp" style="flex:1">Guardar PIN</button>${s.pin?'<button class="alt" id="rp" style="flex:1">Quitar PIN</button>':''}</div>
+  <p class="mut">El PIN bloquea la pantalla; el respaldo descargado no está cifrado, guárdelo con cuidado.</p></div>`;
+  U.$('#ex').onclick=async()=>{const txt=JSON.stringify(Store.export()),name='respaldo-fiados-'+new Date().toISOString().slice(0,10)+'.json';let how='';try{const d=await claude.use('downloads');if(d){await d.save({filename:name,data:txt});how='Respaldo descargado'}}catch(e){}
+   if(!how){try{const b=new Blob([txt],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();a.remove();how='Respaldo descargado'}catch(e){}}
+   if(!how&&await Wa.copy(txt))how='Respaldo copiado: péguelo en una nota o chat privado';if(!how)return U.toast('No se pudo respaldar');const s2=Store.settings();s2.bak=Date.now();Store.setSettings(s2);U.toast(how)};
+  U.$('#im').onclick=()=>U.$('#fi').click();
+  U.$('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{U.$('#pt').value=r.result;U.toast('Archivo cargado. Toque «Restaurar datos»')};r.readAsText(f)};
+  U.$('#rs').onclick=e=>{const b=e.target;if(!U.$('#pt').value.trim())return U.toast('Elija un archivo o pegue el respaldo');if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Toque otra vez: reemplaza los datos actuales';return}try{Store.import(JSON.parse(U.$('#pt').value));U.toast('Respaldo restaurado');View.list()}catch(x){U.toast('Respaldo no válido');delete b.dataset.arm;b.textContent='Restaurar datos'}};
+  U.$('#ss').onclick=()=>{s.shop=U.$('#sh').value.trim()||'el taller';Store.setSettings(s);U.toast('Guardado')};
+  U.$('#sp').onclick=async()=>{const p=U.$('#pn').value;if(!/^\d{4,8}$/.test(p))return U.toast('El PIN debe tener de 4 a 8 dígitos');s.pin=await U.hash(p);Store.setSettings(s);U.toast('PIN guardado');View.cfg()};
+  const rp=U.$('#rp');if(rp)rp.onclick=()=>{s.pin=null;Store.setSettings(s);View.cfg()};
+ },
+ lock(){
+  U.$('#app').innerHTML=`<div class="lock"><h1>Fiados</h1><p class="mut">Escriba su PIN</p><input id="pn" type="password" inputmode="numeric" maxlength="8" style="max-width:200px;text-align:center" autocomplete="off"><p><button id="un">Entrar</button></p></div>`;
+  const go=async()=>{if(await U.hash(U.$('#pn').value)===Store.settings().pin)View.list();else{U.toast('PIN incorrecto');U.$('#pn').value=''}};
+  U.$('#un').onclick=go;U.$('#pn').onkeydown=e=>{if(e.key==='Enter')go()};
+ }
+};
+/* ===== Arranque y navegación ===== */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-go],[data-open]');if(!b)return;
+ if(b.dataset.open)View.client(b.dataset.open);else{const g=b.dataset.go;g==='new'?View.form():g==='cfg'?View.cfg():View.list()}});
+Store.init();Store.settings().pin?View.lock():View.list();
+</script><script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script></body></html>
